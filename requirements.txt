@@ -1,0 +1,11 @@
+torch
+torchvision
+numpy
+scipy
+matplotlib
+imageio
+onnx
+onnxruntime
+tokenizers
+huggingface_hub
+pytest

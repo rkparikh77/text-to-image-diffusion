@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Static to Sneaker — a text-to-image model in your browser</title>
+<meta name="description" content="A tiny diffusion model, trained from scratch, that turns noise into clothing from a text prompt. Runs entirely in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #111015; --panel: #1b1a21; --ink: #f4f1ea; --dim: #9b97a6; --line: #2d2b35; --acid: #d4ff3a; --pink: #ff5c8a;
+          --display: "Bricolage Grotesque", sans-serif; --mono: "Martian Mono", ui-monospace, monospace; }
+  @media (prefers-color-scheme: light) { :root { --bg: #f4f1ea; --panel: #ffffff; --ink: #16151b; --dim: #6c6878; --line: #dcd7cc; --acid: #6b8f00; --pink: #d6245a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--display); }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  main { max-width: 1080px; margin: 0 auto; padding: 40px 16px 80px; position: relative; }
+  .eyebrow { font: 500 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--acid); }
+  h1 { font: 800 clamp(46px, 9vw, 104px)/.9 var(--display); letter-spacing: -.035em; margin: 12px 0 14px; }
+  h1 em { font-style: normal; color: var(--acid); }
+  .lede { color: var(--dim); max-width: 60ch; font-size: 17px; margin: 0 0 28px; }
+  .prompt { display: flex; gap: 10px; flex-wrap: wrap; }
+  .prompt input { flex: 1 1 320px; font: 600 clamp(20px, 3vw, 28px) var(--display); background: var(--panel); color: var(--ink);
+                  border: 2px solid var(--line); padding: 14px 16px; border-radius: 14px; min-width: 0; }
+  .prompt input:focus { outline: none; border-color: var(--acid); }
+  button { font: 500 13px var(--mono); letter-spacing: .04em; background: var(--panel); color: var(--ink); border: 2px solid var(--line);
+           padding: 12px 16px; border-radius: 12px; cursor: pointer; min-height: 46px; }
+  button.go { background: var(--acid); color: #111; border-color: var(--acid); font-weight: 500; }
+  button:hover:not(:disabled) { border-color: var(--acid); }
+  button:disabled { opacity: .45; cursor: wait; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 22px; }
+  .chips button { padding: 6px 10px; min-height: 34px; font-size: 12px; border-radius: 999px; }
+  .chips button.new { border-style: dashed; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 18px; }
+  .label { font: 500 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); display: flex; justify-content: space-between; margin-bottom: 12px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .grid4 canvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border-radius: 10px; background: #000; }
+  .slider { display: grid; grid-template-columns: 104px 1fr 56px; gap: 10px; align-items: center; font: 12px var(--mono); margin-top: 12px; }
+  input[type=range] { width: 100%; accent-color: var(--acid); }
+  .timeline { display: flex; gap: 3px; margin-top: 14px; height: 6px; }
+  .timeline i { flex: 1; background: var(--line); border-radius: 3px; transition: background .1s; }
+  .timeline i.on { background: var(--acid); }
+  #status { font: 12px var(--mono); color: var(--dim); margin-top: 12px; min-height: 1.6em; }
+  .morph { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .morph canvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border-radius: 8px; background: #000; }
+  .morph-ends { display: flex; justify-content: space-between; font: 12px var(--mono); color: var(--dim); margin-top: 8px; gap: 10px; }
+  .morph-ends input { font: 13px var(--mono); background: transparent; color: var(--ink); border: 0; border-bottom: 1px dashed var(--line); width: 44%; padding: 4px 0; }
+  .morph-ends input:last-child { text-align: right; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
+  @media (max-width: 820px) { .facts { grid-template-columns: repeat(2, 1fr); } }
+  .facts div { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 14px; }
+  .facts b { display: block; font: 800 30px/1 var(--display); letter-spacing: -.02em; }
+  .facts span { font: 11px var(--mono); color: var(--dim); }
+  .note { color: var(--dim); font-size: 14px; max-width: 72ch; margin-top: 22px; }
+  a { color: var(--acid); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Diffusion · classifier-free guidance · trained from scratch</div>
+  <h1>Static to <em>sneaker</em>.</h1>
+  <p class="lede">Type what you want to wear. A 6-million-parameter diffusion model starts from pure noise and removes it step by step, steered by your words. It runs on this page; nothing is sent anywhere.</p>
+
+  <div class="prompt">
+    <input id="prompt" value="a sneaker" aria-label="Prompt" maxlength="80" autocomplete="off">
+    <button class="go" id="go" disabled>Generate</button>
+    <button id="reseed" disabled>New noise</button>
+  </div>
+  <div class="chips" id="chips"></div>
+
+  <div class="layout">
+    <div class="panel">
+      <div class="label"><span id="what">4 samples</span><span id="timing"></span></div>
+      <div class="grid4" id="out"></div>
+      <div class="timeline" id="timeline"></div>
+      <div class="slider"><span>guidance</span><input id="w" type="range" min="0" max="8" step="0.5" value="3"><span id="wv">3.0</span></div>
+      <div class="slider"><span>steps</span><input id="steps" type="range" min="5" max="50" step="5" value="25"><span id="sv">25</span></div>
+      <div id="status" role="status">Loading the text encoder (23 MB) and the image model…</div>
+    </div>
+    <div class="panel">
+      <div class="label"><span>Morph between two prompts</span><span>same noise</span></div>
+      <div class="morph" id="morph"></div>
+      <div class="morph-ends"><input id="ma" value="a sneaker" aria-label="Start prompt"><input id="mb" value="an ankle boot" aria-label="End prompt"></div>
+      <button id="morphGo" style="margin-top:12px" disabled>Morph</button>
+      <p class="note" style="margin-top:14px">Guidance 0 ignores your words; higher values follow them harder but make the four samples look more alike. The model only learned ten kinds of clothing from Fashion-MNIST, so a prompt like "a red car" still comes out as clothing.</p>
+    </div>
+  </div>
+
+  <div class="facts">
+    <div><b>99.2%</b><span>of generations judged the class you typed (guidance 3)</span></div>
+    <div><b>64.6%</b><span>for wordings it never saw in training</span></div>
+    <div><b>6.0M</b><span>parameters, trained from scratch</span></div>
+    <div><b>25</b><span>denoising steps (DDIM) instead of 1,000</span></div>
+  </div>
+  <p class="note">How it works: the prompt is turned into 384 numbers by a small sentence model (all-MiniLM-L6-v2). The U-Net predicts the noise in the image twice per step, once with those numbers and once without, and moves toward the difference (classifier-free guidance). <a href="https://github.com/rkparikh77/text-to-image-diffusion">Code, training and evaluation on GitHub</a> · <a href="/">Rahil Parikh</a></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script type="module">
+import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+const $ = id => document.getElementById(id);
+const CHIPS = ["a sneaker", "a handbag", "a winter coat", "a summer dress", "trousers", "a sandal", "a wool sweater", "an ankle boot"];
+const NEW = ["tennis shoes", "a heavy parka", "a cocktail dress", "jeans"];
+let embed, unet, abar, seed = 1, busy = false;
+
+// small deterministic RNG so "New noise" is reproducible
+function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(r, n) { const out = new Float32Array(n); for (let i = 0; i < n; i += 2) { const u = Math.max(r(), 1e-9), v = r(); const m = Math.sqrt(-2 * Math.log(u)); out[i] = m * Math.cos(2 * Math.PI * v); if (i + 1 < n) out[i + 1] = m * Math.sin(2 * Math.PI * v); } return out; }
+
+async function textVec(text) {
+  const out = await embed(text, { pooling: "mean", normalize: true });
+  return Float32Array.from(out.data);
+}
+
+function draw(canvas, x, off) {
+  const ctx = canvas.getContext("2d"), im = ctx.createImageData(28, 28);
+  for (let i = 0; i < 784; i++) { const v = Math.max(0, Math.min(255, (1 - x[off + i]) * 127.5)); im.data.set([v, v, v, 255], 4 * i); }
+  ctx.putImageData(im, 0, 0);
+}
+
+// DDIM with classifier-free guidance. emb: B embeddings concatenated (B*384). Calls onStep(x0, i).
+async function sample(embs, B, w, steps, noise, onStep) {
+  const ts = Array.from({ length: steps }, (_, i) => Math.round(999 - i * 999 / (steps - 1)));
+  let x = noise.slice();
+  const text = new Float32Array(2 * B * 384); text.set(embs, 0);                  // second half stays zero: "no prompt"
+  for (let i = 0; i < steps; i++) {
+    const t = ts[i], a = abar[t], aPrev = i + 1 < steps ? abar[ts[i + 1]] : 1;
+    const xx = new Float32Array(2 * B * 784); xx.set(x, 0); xx.set(x, B * 784);
+    const out = await unet.run({ x: new ort.Tensor("float32", xx, [2 * B, 1, 28, 28]),
+                                 t: new ort.Tensor("int64", BigInt64Array.from({ length: 2 * B }, () => BigInt(t)), [2 * B]),
+                                 text: new ort.Tensor("float32", text, [2 * B, 384]) });
+    const e = out.eps.data, x0 = new Float32Array(B * 784);
+    for (let j = 0; j < B * 784; j++) {
+      const g = e[B * 784 + j] + w * (e[j] - e[B * 784 + j]);
+      const p = Math.max(-1, Math.min(1, (x[j] - Math.sqrt(1 - a) * g) / Math.sqrt(a)));
+      const eps = (x[j] - Math.sqrt(a) * p) / Math.sqrt(1 - a);            // re-derive noise from the clipped x0
+      x0[j] = p;
+      x[j] = Math.sqrt(aPrev) * p + Math.sqrt(1 - aPrev) * eps;
+    }
+    onStep && onStep(x0, i);
+    await new Promise(r => requestAnimationFrame(r));
+  }
+  return x;
+}
+
+function setBusy(b) { busy = b; for (const id of ["go", "reseed", "morphGo"]) $(id).disabled = b; }
+
+async function generate() {
+  if (busy) return; setBusy(true);
+  const prompt = $("prompt").value.trim() || "a sneaker", w = +$("w").value, steps = +$("steps").value;
+  $("what").textContent = `"${prompt}" · 4 samples`;
+  const v = await textVec(prompt), embs = new Float32Array(4 * 384);
+  for (let b = 0; b < 4; b++) embs.set(v, b * 384);
+  const canv = [...$("out").children];
+  $("timeline").innerHTML = "<i></i>".repeat(steps);
+  const bars = [...$("timeline").children], t0 = performance.now();
+  await sample(embs, 4, w, steps, gauss(rng(seed), 4 * 784), (x0, i) => {
+    canv.forEach((c, b) => draw(c, x0, b * 784)); bars[i].classList.add("on");
+  });
+  $("timing").textContent = `${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  setBusy(false);
+}
+
+async function morph() {
+  if (busy) return; setBusy(true);
+  const [a, b] = await Promise.all([textVec($("ma").value || "a sneaker"), textVec($("mb").value || "an ankle boot")]);
+  const n = 7, embs = new Float32Array(n * 384), one = gauss(rng(seed + 99), 784), noise = new Float32Array(n * 784);
+  for (let k = 0; k < n; k++) {
+    const s = k / (n - 1); let norm = 0;
+    for (let d = 0; d < 384; d++) { const val = (1 - s) * a[d] + s * b[d]; embs[k * 384 + d] = val; norm += val * val; }
+    for (let d = 0; d < 384; d++) embs[k * 384 + d] /= Math.sqrt(norm);
+    noise.set(one, k * 784);
+  }
+  const canv = [...$("morph").children];
+  await sample(embs, n, 3, 25, noise, x0 => canv.forEach((c, k) => draw(c, x0, k * 784)));
+  setBusy(false);
+}
+
+for (let i = 0; i < 4; i++) { const c = document.createElement("canvas"); c.width = c.height = 28; $("out").appendChild(c); }
+for (let i = 0; i < 7; i++) { const c = document.createElement("canvas"); c.width = c.height = 28; $("morph").appendChild(c); }
+[...CHIPS.map(p => [p, false]), ...NEW.map(p => [p, true])].forEach(([p, isNew]) => {
+  const b = document.createElement("button"); b.textContent = p + (isNew ? " ✦" : "");
+  if (isNew) { b.className = "new"; b.title = "a wording the model never saw in training"; }
+  b.addEventListener("click", () => { $("prompt").value = p; generate(); });
+  $("chips").appendChild(b);
+});
+$("go").addEventListener("click", generate);
+$("prompt").addEventListener("keydown", e => { if (e.key === "Enter") generate(); });
+$("reseed").addEventListener("click", () => { seed++; generate(); });
+$("morphGo").addEventListener("click", morph);
+$("w").addEventListener("input", e => $("wv").textContent = (+e.target.value).toFixed(1));
+$("steps").addEventListener("input", e => $("sv").textContent = e.target.value);
+
+try {
+  ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+  ort.env.wasm.numThreads = 1;
+  [embed, unet, abar] = await Promise.all([
+    pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", { dtype: "q8" }),
+    ort.InferenceSession.create("unet.onnx", { executionProviders: ["wasm"] }),
+    fetch("schedule.json").then(r => r.json())]);
+  $("status").textContent = "Ready. Everything runs on this page with ONNX Runtime Web and Transformers.js.";
+  setBusy(false);
+  await generate();
+  await morph();
+} catch (err) { $("status").textContent = "Could not load the models: " + err.message; }
+</script>
+</body>
+</html>
