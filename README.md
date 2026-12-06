@@ -6,14 +6,38 @@ A text-to-image diffusion model built from scratch in PyTorch: a 6M-parameter U-
 
 ## Results
 
-Graded by a separate classifier (94.5% accurate on real test images) that checks whether each generated image is the class the prompt asked for. 50 DDIM steps, guidance 3, 500 images per row.
+Graded by a separate classifier (94.5% accurate on real test images) that checks whether each generated image is the class the prompt asked for. 50 DDIM steps, guidance 3, 1,000 images per row (100 per class).
 
 | Prompt wording | Generations matching the prompt |
 |---|---|
-| Wordings used in training ("a sneaker", "a winter coat") | **99.2%** |
-| Wordings never seen in training ("jeans", "a crewneck sweatshirt") | 64.6% |
+| Wordings used in training ("a sneaker", "a winter coat") | **99.7%** |
+| Wordings never seen in training ("jeans", "a crewneck sweatshirt") | 65.9% |
 
-Matching the unseen wordings to a class by text embedding alone gets 70%, so most of the gap is the small sentence encoder, not the image model.
+Matching the unseen wordings to a class by text embedding alone gets 70%, so most of the gap is the small sentence encoder, not the image model. Per wording it is all or nothing: "jeans", "tennis shoes" and "a raincoat" hit 98-100%, while "a pair of chinos", "an evening frock" and "a heavy parka" hit 0% (they come out as sandals or boots).
+
+**Guidance trades prompt accuracy for realism**, the classic classifier-free guidance curve. Fréchet distance is computed on the judge's features against real test images (an FID with an in-domain feature extractor; lower is closer to real):
+
+| Guidance w | 0 | 1 | 2 | 3 | 5 | 8 |
+|---|---|---|---|---|---|---|
+| Prompt accuracy | 7.8% | 87.1% | 97.7% | 99.7% | 99.9% | 100% |
+| Fréchet distance | 66.5 | **13.5** | 26.0 | 57.5 | 111.8 | 159.0 |
+
+w = 0 ignores the prompt (7.8%, near the 10% of chance); w = 1 gives the most realistic images; the demo uses w = 3 for reliable prompt following.
+
+**Steps: 10 DDIM calls are enough.** Guidance 3, 300 images per row, Apple M-series GPU:
+
+| Sampler | Network calls | Prompt accuracy | Fréchet | ms per image |
+|---|---|---|---|---|
+| DDIM | 10 | 99.7% | 72.1 | 9 |
+| DDIM | 20 | 100% | 66.3 | 18 |
+| DDIM | 50 | 99.7% | 62.2 | 45 |
+| DDIM | 250 | 99.3% | 59.7 | 229 |
+| DDPM | 1,000 | 99.7% | 75.0 | 891 |
+
+DDIM at 50 steps matches DDPM's accuracy with 20x fewer network calls and a lower Fréchet distance.
+
+![Samples, including two wordings never seen in training](results/samples.png)
+![Morphing from "a sneaker" to "an ankle boot"](results/interpolation.png)
 
 **A sampler bug worth knowing about.** The first evaluation got *worse* with more sampling steps (27% at 50 steps, 14% at 250), the opposite of how diffusion should behave. The sampler clipped its estimate of the clean image to the valid pixel range but kept using the old noise estimate, which no longer matched it; the mismatch compounded every step. Re-deriving the noise from the clipped image fixed it (99.7% at 50 steps, 99.3% at 250). `tests/test_diffusion.py` has a regression test that fails on the old code.
 
@@ -38,7 +62,7 @@ python -m pytest tests -q
 ## Caveats
 
 - 28x28 grayscale clothing in ten classes. The model cannot draw anything outside those classes: "a red car" still comes out as clothing.
-- One training seed. The full guidance and steps sweeps are being rerun with the fixed sampler.
+- One training seed; the 28x28 Fréchet numbers are not comparable to published FID scores.
 
 ## References
 

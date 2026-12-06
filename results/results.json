@@ -1,0 +1,188 @@
+{
+  "judge_test_accuracy": 0.9452000260353088,
+  "guidance": [
+    {
+      "w": 0.0,
+      "prompt_accuracy": 0.07800000160932541,
+      "frechet": 66.46505141409806
+    },
+    {
+      "w": 1.0,
+      "prompt_accuracy": 0.8709999918937683,
+      "frechet": 13.462957532975777
+    },
+    {
+      "w": 2.0,
+      "prompt_accuracy": 0.9769999980926514,
+      "frechet": 25.966550309905166
+    },
+    {
+      "w": 3.0,
+      "prompt_accuracy": 0.996999979019165,
+      "frechet": 57.46832837642242
+    },
+    {
+      "w": 5.0,
+      "prompt_accuracy": 0.9990000128746033,
+      "frechet": 111.83489113189862
+    },
+    {
+      "w": 8.0,
+      "prompt_accuracy": 1.0,
+      "frechet": 159.0472929980995
+    }
+  ],
+  "held_out": {
+    "diffusion": {
+      "prompt_accuracy": 0.6589999794960022,
+      "frechet": 140.55031646592317
+    },
+    "text_nearest_class": 0.7,
+    "per_prompt": {
+      "a basic cotton tee shirt": {
+        "class": "T-shirt/top",
+        "hit_rate": 0.94,
+        "most_common": "T-shirt/top"
+      },
+      "short sleeve top for summer": {
+        "class": "T-shirt/top",
+        "hit_rate": 0.52,
+        "most_common": "T-shirt/top"
+      },
+      "jeans": {
+        "class": "Trouser",
+        "hit_rate": 1.0,
+        "most_common": "Trouser"
+      },
+      "a pair of chinos": {
+        "class": "Trouser",
+        "hit_rate": 0.0,
+        "most_common": "Sandal"
+      },
+      "a cozy knit jumper for winter": {
+        "class": "Pullover",
+        "hit_rate": 1.0,
+        "most_common": "Pullover"
+      },
+      "a crewneck sweatshirt": {
+        "class": "Pullover",
+        "hit_rate": 0.88,
+        "most_common": "Pullover"
+      },
+      "an evening frock": {
+        "class": "Dress",
+        "hit_rate": 0.0,
+        "most_common": "Sandal"
+      },
+      "a cocktail dress": {
+        "class": "Dress",
+        "hit_rate": 0.96,
+        "most_common": "Dress"
+      },
+      "a raincoat": {
+        "class": "Coat",
+        "hit_rate": 0.98,
+        "most_common": "Coat"
+      },
+      "a heavy parka": {
+        "class": "Coat",
+        "hit_rate": 0.0,
+        "most_common": "Ankle boot"
+      },
+      "beach footwear with straps": {
+        "class": "Sandal",
+        "hit_rate": 0.7,
+        "most_common": "Sandal"
+      },
+      "slides": {
+        "class": "Sandal",
+        "hit_rate": 0.96,
+        "most_common": "Sandal"
+      },
+      "an oxford shirt": {
+        "class": "Shirt",
+        "hit_rate": 0.96,
+        "most_common": "Shirt"
+      },
+      "a formal top with buttons": {
+        "class": "Shirt",
+        "hit_rate": 0.42,
+        "most_common": "Shirt"
+      },
+      "tennis shoes": {
+        "class": "Sneaker",
+        "hit_rate": 0.98,
+        "most_common": "Sneaker"
+      },
+      "kicks for the gym": {
+        "class": "Sneaker",
+        "hit_rate": 0.1,
+        "most_common": "Ankle boot"
+      },
+      "a backpack": {
+        "class": "Bag",
+        "hit_rate": 0.94,
+        "most_common": "Bag"
+      },
+      "a clutch for the evening": {
+        "class": "Bag",
+        "hit_rate": 0.0,
+        "most_common": "Ankle boot"
+      },
+      "a booties": {
+        "class": "Ankle boot",
+        "hit_rate": 1.0,
+        "most_common": "Ankle boot"
+      },
+      "boots that stop at the ankle": {
+        "class": "Ankle boot",
+        "hit_rate": 1.0,
+        "most_common": "Ankle boot"
+      }
+    }
+  },
+  "steps": [
+    {
+      "sampler": "ddim",
+      "network_calls": 10,
+      "seconds_per_image": 0.009251323541005453,
+      "prompt_accuracy": 0.996666669845581,
+      "frechet": 72.11949544524978
+    },
+    {
+      "sampler": "ddim",
+      "network_calls": 20,
+      "seconds_per_image": 0.018345540364583333,
+      "prompt_accuracy": 1.0,
+      "frechet": 66.25992565088802
+    },
+    {
+      "sampler": "ddim",
+      "network_calls": 50,
+      "seconds_per_image": 0.044983479181925454,
+      "prompt_accuracy": 0.996666669845581,
+      "frechet": 62.20589972828339
+    },
+    {
+      "sampler": "ddim",
+      "network_calls": 100,
+      "seconds_per_image": 0.08983277241388957,
+      "prompt_accuracy": 0.9933333396911621,
+      "frechet": 61.495447507642325
+    },
+    {
+      "sampler": "ddim",
+      "network_calls": 250,
+      "seconds_per_image": 0.22882595380147297,
+      "prompt_accuracy": 0.9933333396911621,
+      "frechet": 59.721697775744126
+    },
+    {
+      "sampler": "ddpm",
+      "network_calls": 1000,
+      "seconds_per_image": 0.8908336631457011,
+      "prompt_accuracy": 0.996666669845581,
+      "frechet": 75.00205215361466
+    }
+  ]
+}
