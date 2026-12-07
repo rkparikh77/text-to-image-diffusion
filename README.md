@@ -1,8 +1,18 @@
-# text-to-image-diffusion
+# text-to-image-diffusion: Text-to-Image Diffusion Model from Scratch (DDIM + Classifier-Free Guidance)
+
+**A generative AI pipeline built end to end in PyTorch: a text-conditioned denoising diffusion model (U-Net with FiLM and self-attention) steered by sentence embeddings, sampled with DDIM and classifier-free guidance, running fully on-device in the browser.**
 
 A text-to-image diffusion model built from scratch in PyTorch: a 6M-parameter U-Net trained to turn noise into clothing images (Fashion-MNIST), steered by a sentence encoder so you can type a prompt. It runs entirely in the browser.
 
 **[Try it in your browser](https://rkparikh77.github.io/text-to-image-diffusion/)**: type "a sneaker", watch it denoise, and morph between two prompts.
+
+## Highlights
+
+- **Prompt fidelity:** 99.7% of generations match the prompt, graded by an independent classifier; 65.9% for wordings never seen in training.
+- **Classifier-free guidance trade-off, measured:** prompt accuracy 7.8% to 100% from w = 0 to 8, while a Frechet (FID-style) distance to real images is best at w = 1.
+- **Fast sampling:** DDIM reaches 99.7% in 10 network calls (9 ms per image); 50-step DDIM matches 1,000-step DDPM with 20x fewer calls.
+- **Sampler numerics:** root-caused a bug where quality fell as steps rose (noise estimate not re-derived after x0 clipping); fixed with a regression test.
+- **On-device inference:** U-Net exported to ONNX (4e-6 parity with PyTorch), MiniLM text encoder via Transformers.js, DDIM loop in JavaScript.
 
 ## Results
 
